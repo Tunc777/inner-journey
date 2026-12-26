@@ -52,17 +52,17 @@ footer{text-align:center;color:#758891;font-size:9px;letter-spacing:.18em;margin
   </select>
   <div class="label" style="margin-top:8px">ARKA PLAN SESİ</div>
   <select id="soundType">
-   <option value="rain">Yumuşak yağmur</option><option value="ocean">Deniz dalgaları</option><option value="forest">Orman esintisi ve kuş benzeri tonlar</option><option value="music">Meditatif ambient müzik</option><option value="hz">Yumuşak ritmik frekans tonu</option><option value="mix">Ambient + doğa sesi</option><option value="off">Sessizlik</option>
+   <option value="rain">Yumuşak yağmur</option><option value="ocean">Deniz dalgaları</option><option value="forest">Orman esintisi ve kuş benzeri tonlar</option>
   </select>
   <div class="row"><span>Arka plan sesini aç</span><input id="soundOn" type="checkbox" checked></div>
   <div class="row"><span>Aşama geçişlerinde gong</span><input id="gongOn" type="checkbox" checked></div>
   <div class="row"><span>Aşama başında Türkçe sesli rehber</span><input id="voiceOn" type="checkbox"></div>
-  <div class="row"><span>Gong ses seviyesi</span><input id="gongVol" type="range" min="1" max="10" value="5" style="width:42%"></div>
-  <div class="note">Sesler cihazında gerçek zamanlı üretilir; ayrıca müzik dosyası veya internet gerekmez. Hz seçeneği rahatlatıcı bir ses dokusu/ritim sunar; beyin dalgalarını değiştirdiği veya tedavi sağladığı iddia edilmez. Düşük ses seviyesi kullan. Sesli rehber iPhone'daki Türkçe sistem sesine bağlıdır.</div>
+  <div class="row"><span>Genel ses seviyesi</span><input id="gongVol" type="range" min="1" max="10" value="7" style="width:42%"></div>
+  <div class="note">Arka plan sesleri 12 dakikalık ses akışı olarak oynatılır. Bölüm gongları akışın içine yerleştirilmiştir; bu, ekran kilitliyken de duyulmalarına yardımcı olur. Sesler sentetik olarak hazırlanmış yumuşak doğa dokularıdır. iOS arka plan oynatımını her koşulda garanti etmez; lütfen kilit ekranında test et. Sesli rehber iPhone'daki Türkçe sistem sesine bağlıdır.</div>
  </section>
  <section class="card"><div class="label">BUGÜNÜN NİYETİ</div><div class="prompt" id="dailyPrompt">Benim değerim başarılarıma veya başkalarının onayına bağlı değil.</div><div class="mini" style="margin-top:8px">Bugün kendine nazik davran. Herhangi bir düşünceyi zorla değiştirmek zorunda değilsin.</div></section>
  <footer>ONE BREATH · ONE THOUGHT · ONE STEP</footer>
-</main><div class="toast" id="toast"></div>
+</main><audio id="backgroundTrack" preload="auto" playsinline></audio><div class="toast" id="toast"></div>
 <script>
 const phases=[
 {name:"Nefes ve sakinleşme",dur:120,hint:"Nefesini fark et. Hiçbir şeyi çözmek zorunda değilsin.",voice:"İlk aşama. Rahat bir pozisyon al. Nefesini fark et. Hiçbir şeyi çözmek zorunda değilsin."},
@@ -73,6 +73,12 @@ const phases=[
 ];
 const prompts=["Benim değerim başarılarıma veya başkalarının onayına bağlı değil.","Kendi ihtiyaçlarıma da başkalarının ihtiyaçları kadar saygı gösterebilirim.","Geçmişimden öğrenebilir, bugün için yeni seçimler yapabilirim.","Her şeyi kontrol etmek zorunda değilim; kontrol edebildiğim adımlara odaklanabilirim.","Kendime şefkat gösterirken gelişmeye de devam edebilirim."];
 let idx=0,remaining=phases[0].dur,running=false,timer=null,deadline=0,ctx=null,master=null,ambientNodes=[],noiseSource=null;
+const backgroundTrack=$("backgroundTrack");
+const trackNames={rain:"rain",ocean:"ocean",forest:"forest"};
+function trackUrl(){const kind=trackNames[$("soundType").value]||"rain";return `audio/${kind}_${$("gongOn").checked?"gong":"quiet"}.mp3`}
+function syncMedia(){if(!$ ("soundOn").checked)return;const url=trackUrl();if(!backgroundTrack.src.endsWith(url)){backgroundTrack.src=url; backgroundTrack.load()}backgroundTrack.currentTime=Math.max(0,Math.min(total(),elapsed()));backgroundTrack.volume=Number($("gongVol").value)/10;}
+function playMedia(){if(!$ ("soundOn").checked)return;syncMedia();backgroundTrack.play().catch(()=>toast("Ses için Başlat düğmesine dokunup tekrar deneyebilirsin."));}
+function stopMedia(){backgroundTrack.pause();backgroundTrack.currentTime=0;}
 const $=id=>document.getElementById(id);
 function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 function total(){return phases.reduce((a,p)=>a+p.dur,0)}
@@ -83,48 +89,25 @@ function render(){
  $("stages").innerHTML=phases.map((x,i)=>`<div class="stage ${i===idx?'active':i<idx?'done':''}"><b>${i+1}. ${x.name}</b><span>${x.dur/60} dk</span></div>`).join("");
  $("dailyPrompt").textContent=prompts[(new Date().getDate()-1)%prompts.length];
 }
-function audio(){
- if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.22;master.connect(ctx.destination)}
- if(ctx.state==="suspended")ctx.resume();
-}
+function audio(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.22;master.connect(ctx.destination)}if(ctx.state==="suspended")ctx.resume()}
 function stopSound(){ambientNodes.forEach(n=>{try{n.stop()}catch(e){}});ambientNodes=[];if(noiseSource){try{noiseSource.stop()}catch(e){}noiseSource=null}}
-function tone(freq,type="sine",gain=.04,detune=0){
- let o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=freq;o.detune.value=detune;g.gain.value=gain;o.connect(g);g.connect(master);o.start();ambientNodes.push(o);return o
-}
-function noise(kind){
- let len=ctx.sampleRate*3,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
- for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
- let src=ctx.createBufferSource();src.buffer=buf;src.loop=true;
- let filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=kind==="ocean"?450:kind==="rain"?1800:1100;
- let gain=ctx.createGain();gain.gain.value=kind==="ocean"?.12:.055;src.connect(filter);filter.connect(gain);gain.connect(master);src.start();noiseSource=src;ambientNodes.push(src);
- if(kind==="ocean"){let lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=.09;lg.gain.value=.045;lfo.connect(lg);lg.connect(gain.gain);lfo.start();ambientNodes.push(lfo)}
- if(kind==="forest"){tone(880,"sine",.006);tone(1174,"sine",.004)}
-}
-function startSound(){
- stopSound();if(!$("soundOn").checked)return;let kind=$("soundType").value;if(kind==="off")return;audio();
- const mood=$("mood").value,base={calm:174,focus:196,gratitude:220,ground:130,sleep:164}[mood]||174;
- if(kind==="rain"||kind==="ocean"||kind==="forest")noise(kind);
- if(kind==="music"||kind==="mix"){tone(base,"sine",.035);tone(base*1.5,"sine",.012);tone(base*2,"sine",.008)}
- if(kind==="mix")noise("rain");
- if(kind==="hz"){let beat={calm:6,focus:10,gratitude:8,ground:4,sleep:5}[mood]||6;tone(base,"sine",.035);tone(base+beat,"sine",.03)}
-}
-function gong(){
- if(!$("gongOn").checked)return;audio();let now=ctx.currentTime,vol=Number($("gongVol").value)/10*.13;
- [220,329.63,440,659.25].forEach((f,i)=>{let o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(vol/(i+1),now+.04);g.gain.exponentialRampToValueAtTime(.0001,now+3.4);o.connect(g);g.connect(master);o.start(now);o.stop(now+3.5)});
-}
+function gong(){if(!$ ("gongOn").checked)return;audio();let now=ctx.currentTime,vol=Number($("gongVol").value)/10*.13;[220,329.63,440,659.25].forEach((f,i)=>{let o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(vol/(i+1),now+.04);g.gain.exponentialRampToValueAtTime(.0001,now+3.4);o.connect(g);g.connect(master);o.start(now);o.stop(now+3.5)});}
 function speak(text){if(!$("voiceOn").checked||!window.speechSynthesis)return;window.speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang="tr-TR";u.rate=.88;u.pitch=.92;u.volume=.85;window.speechSynthesis.speak(u)}
-function announce(){if(idx>0)gong();speak(phases[idx].voice)}
+function announce(){speak(phases[idx].voice)}
 function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2600)}
-function start(){if(running)return;audio();startSound();running=true;$("start").disabled=true;$("pause").disabled=false;deadline=Date.now()+remaining*1000;timer=setInterval(tick,250)}
-function tick(){if(!running)return;let left=Math.max(0,Math.ceil((deadline-Date.now())/1000));if(left!==remaining){remaining=left;render()}if(left<=0){if(idx<phases.length-1){idx++;remaining=phases[idx].dur;deadline=Date.now()+remaining*1000;render();announce()}else{finish()}}}
-function pause(){if(!running)return;remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));running=false;clearInterval(timer);$("start").disabled=false;$("pause").disabled=true;if(ctx&&ctx.state==="running")ctx.suspend();render()}
-function reset(){running=false;clearInterval(timer);if(window.speechSynthesis)window.speechSynthesis.cancel();stopSound();idx=0;remaining=phases[0].dur;$("start").disabled=false;$("pause").disabled=true;$("start").textContent="Başlat";render()}
-function finish(){running=false;clearInterval(timer);gong();stopSound();$("start").disabled=false;$("pause").disabled=true;$("start").textContent="Yeniden başlat";$("phase").textContent="Bugünkü yolculuğun tamamlandı";$("hint").textContent="Kendine ayırdığın zaman için kendini takdir et. ❤️";$("clock").textContent="00:00";$("bar").style.width="100%";$("percent").textContent="100%";toast("Bugünkü meditasyonun tamamlandı. ❤️")}
+function start(){if(running)return;audio();running=true;$("start").disabled=true;$("pause").disabled=false;deadline=Date.now()+remaining*1000;playMedia();timer=setInterval(tick,250);}
+function tick(){if(!running)return;let now=Date.now();while(running && now>=deadline){if(idx<phases.length-1){idx++;remaining=phases[idx].dur;deadline+=remaining*1000;render();announce()}else{remaining=0;finish();return}}let left=Math.max(0,Math.ceil((deadline-now)/1000));if(left!==remaining){remaining=left;render()}}
+function pause(){if(!running)return;remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));running=false;clearInterval(timer);$("start").disabled=false;$("pause").disabled=true;backgroundTrack.pause();if(ctx&&ctx.state==="running")ctx.suspend();render()}
+function reset(){running=false;clearInterval(timer);if(window.speechSynthesis)window.speechSynthesis.cancel();stopSound();stopMedia();idx=0;remaining=phases[0].dur;$("start").disabled=false;$("pause").disabled=true;$("start").textContent="Başlat";render()}
+function finish(){running=false;clearInterval(timer);backgroundTrack.pause();backgroundTrack.currentTime=total();gong();stopSound();$("start").disabled=false;$("pause").disabled=true;$("start").textContent="Yeniden başlat";$("phase").textContent="Bugünkü yolculuğun tamamlandı";$("hint").textContent="Kendine ayırdığın zaman için kendini takdir et. ❤️";$("clock").textContent="00:00";$("bar").style.width="100%";$("percent").textContent="100%";toast("Bugünkü meditasyonun tamamlandı. ❤️")}
 $("start").onclick=()=>{if(idx===phases.length-1&&remaining===0)reset();start()};
 $("pause").onclick=pause;$("reset").onclick=reset;
-$("soundType").onchange=()=>{if(running)startSound()};$("soundOn").onchange=()=>{if(running)startSound()};
-$("mood").onchange=()=>{if(running)startSound()};
-document.addEventListener("visibilitychange",()=>{if(running&&!document.hidden){tick();if(ctx&&ctx.state==="suspended")ctx.resume()}});
+$("soundType").onchange=()=>{if(running)playMedia()};$("soundOn").onchange=()=>{if(running){if($("soundOn").checked)playMedia();else backgroundTrack.pause()}};
+$("gongOn").onchange=()=>{if(running)playMedia()};
+$("gongVol").oninput=()=>{backgroundTrack.volume=Number($("gongVol").value)/10};
+$("mood").onchange=()=>{};
+if("mediaSession" in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:"Inner Journey – 12 Dakikalık Meditasyon",artist:"My Daily Practice",album:"Inner Journey"});navigator.mediaSession.setActionHandler("play",()=>{if(!running)start()});navigator.mediaSession.setActionHandler("pause",pause);navigator.mediaSession.setActionHandler("stop",pause);}
+document.addEventListener("visibilitychange",()=>{if(running&&!document.hidden){tick();}});
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 render();
 </script></body></html>
