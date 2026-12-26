@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101821">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Inner Journey">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Inner Journey</title>
+<style>
+:root{--bg:#0e1820;--panel:#192832;--gold:#c9aa72;--muted:#aab8bf;--ink:#f6f2e9;--line:#ffffff18}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -5%,#314852 0%,#172630 38%,var(--bg) 75%);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;min-height:100vh}
+main{max-width:570px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 19px calc(30px + env(safe-area-inset-bottom))}
+.brand{text-align:center;color:var(--gold);font-size:10px;letter-spacing:.28em}.sub{text-align:center;color:#93a5ad;font-size:10px;letter-spacing:.14em;margin-top:7px}
+h1{text-align:center;font-size:29px;font-weight:450;margin:9px 0 0}.tag{text-align:center;color:var(--muted);font-size:12px;margin-top:5px}
+.hero{margin:20px auto 0;text-align:center}.orb{height:158px;width:158px;border-radius:50%;margin:auto;display:grid;place-items:center;border:1px solid #c9aa7270;box-shadow:0 0 65px #c9aa7220,inset 0 0 36px #c9aa7218;position:relative}
+.orb:before{content:"";position:absolute;inset:12px;border-radius:50%;border:1px solid #c9aa7240;animation:breathe 8s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(.92);opacity:.45}50%{transform:scale(1.04);opacity:1}}
+.time{font-size:43px;font-weight:300;letter-spacing:.04em;font-variant-numeric:tabular-nums}.phase{text-align:center;font-size:20px;margin-top:16px}.hint{text-align:center;color:#b6c2c6;font-size:13px;line-height:1.55;min-height:40px;margin:7px 10px 0}
+.progress{height:4px;background:#ffffff18;border-radius:9px;overflow:hidden;margin:18px 0 7px}.bar{height:100%;width:0;background:var(--gold);transition:width .25s}.meta{display:flex;justify-content:space-between;color:#94a5ad;font-size:10px}
+.controls{display:flex;gap:8px;margin-top:17px}.btn{border:1px solid #ffffff17;border-radius:13px;padding:14px 10px;font-size:14px;background:#263a45;color:var(--ink);flex:1}.btn.primary{background:var(--gold);color:#17232a;border:0;font-weight:650}.btn:disabled{opacity:.38}
+.card{background:#192832dd;border:1px solid var(--line);border-radius:18px;padding:15px;margin-top:16px}.label{font-size:10px;color:var(--gold);letter-spacing:.16em;margin-bottom:11px}
+.stage-list{display:grid;gap:7px}.stage{display:flex;justify-content:space-between;gap:8px;padding:10px 11px;border-radius:11px;background:#ffffff08;font-size:12px}.stage.active{border:1px solid #c9aa7270;background:#c9aa7215}.stage.done{opacity:.45}.stage span{color:var(--muted);white-space:nowrap}
+select{width:100%;background:#263b46;color:var(--ink);border:1px solid #ffffff20;border-radius:11px;padding:12px;font-size:14px;margin:3px 0 8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#e5e8e4;font-size:12px;margin:11px 0}.row input{accent-color:var(--gold);width:19px;height:19px}
+select:focus,button:focus{outline:2px solid #c9aa7280;outline-offset:2px}
+.note{font-size:10px;line-height:1.55;color:#9aabb2;margin-top:10px}.mini{font-size:11px;color:#9aabb2;line-height:1.5}
+.prompt{background:#c9aa7210;border:1px solid #c9aa7235;border-radius:12px;padding:12px;font-size:13px;line-height:1.5;margin-top:10px}
+footer{text-align:center;color:#758891;font-size:9px;letter-spacing:.18em;margin:23px 0 0}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#263b46;border:1px solid #c9aa7266;padding:11px 16px;border-radius:20px;font-size:12px;display:none;z-index:5;max-width:90%;text-align:center}
+</style>
+</head>
+<body><main>
+ <div class="brand">INNER JOURNEY</div><div class="sub">MY DAILY MEDITATION COMPANION</div>
+ <h1>My Daily Practice</h1><div class="tag">Kendine ayırdığın zaman başlıyor.</div>
+ <section class="hero">
+  <div class="orb"><div class="time" id="clock">12:00</div></div>
+  <div class="phase" id="phase">Nefes ve sakinleşme</div>
+  <div class="hint" id="hint">Nefesini fark et. Hiçbir şeyi çözmek zorunda değilsin.</div>
+ </section>
+ <div class="progress"><div class="bar" id="bar"></div></div>
+ <div class="meta"><span id="stepLabel">Aşama 1 / 5</span><span id="percent">0%</span></div>
+ <div class="controls"><button class="btn primary" id="start">Başlat</button><button class="btn" id="pause" disabled>Duraklat</button><button class="btn" id="reset">Sıfırla</button></div>
+ <section class="card"><div class="label">BUGÜNKÜ AŞAMALAR</div><div class="stage-list" id="stages"></div></section>
+ <section class="card">
+  <div class="label">BUGÜNKÜ MODUN</div>
+  <select id="mood">
+   <option value="calm">Sakinlik ve denge</option><option value="focus">Odak ve zihinsel açıklık</option><option value="gratitude">Şükür ve sevgi</option><option value="ground">Topraklanma ve güven</option><option value="sleep">Akşam gevşemesi</option>
+  </select>
+  <div class="label" style="margin-top:8px">ARKA PLAN SESİ</div>
+  <select id="soundType">
+   <option value="rain">Yumuşak yağmur</option><option value="ocean">Deniz dalgaları</option><option value="forest">Orman esintisi ve kuş benzeri tonlar</option><option value="music">Meditatif ambient müzik</option><option value="hz">Yumuşak ritmik frekans tonu</option><option value="mix">Ambient + doğa sesi</option><option value="off">Sessizlik</option>
+  </select>
+  <div class="row"><span>Arka plan sesini aç</span><input id="soundOn" type="checkbox" checked></div>
+  <div class="row"><span>Aşama geçişlerinde gong</span><input id="gongOn" type="checkbox" checked></div>
+  <div class="row"><span>Aşama başında Türkçe sesli rehber</span><input id="voiceOn" type="checkbox"></div>
+  <div class="row"><span>Gong ses seviyesi</span><input id="gongVol" type="range" min="1" max="10" value="5" style="width:42%"></div>
+  <div class="note">Sesler cihazında gerçek zamanlı üretilir; ayrıca müzik dosyası veya internet gerekmez. Hz seçeneği rahatlatıcı bir ses dokusu/ritim sunar; beyin dalgalarını değiştirdiği veya tedavi sağladığı iddia edilmez. Düşük ses seviyesi kullan. Sesli rehber iPhone'daki Türkçe sistem sesine bağlıdır.</div>
+ </section>
+ <section class="card"><div class="label">BUGÜNÜN NİYETİ</div><div class="prompt" id="dailyPrompt">Benim değerim başarılarıma veya başkalarının onayına bağlı değil.</div><div class="mini" style="margin-top:8px">Bugün kendine nazik davran. Herhangi bir düşünceyi zorla değiştirmek zorunda değilsin.</div></section>
+ <footer>ONE BREATH · ONE THOUGHT · ONE STEP</footer>
+</main><div class="toast" id="toast"></div>
+<script>
+const phases=[
+{name:"Nefes ve sakinleşme",dur:120,hint:"Nefesini fark et. Hiçbir şeyi çözmek zorunda değilsin.",voice:"İlk aşama. Rahat bir pozisyon al. Nefesini fark et. Hiçbir şeyi çözmek zorunda değilsin."},
+{name:"İç dünyanı gözlemle",dur:180,hint:"Şu anda ne hissediyorsun? Duygunu yargılamadan fark et.",voice:"Şimdi iç dünyanı gözlemle. Şu anda ne hissediyorsun? Duygunu değiştirmeden, nazikçe fark et."},
+{name:"İnançlarını keşfet",dur:180,hint:"Bugün seni sınırlayan bir düşünceyi nazikçe incele.",voice:"Şimdi bir düşünceni keşfet. Bu düşünce nereden geliyor olabilir? Sana yardımcı oluyor mu? Yargılamadan gözlemle."},
+{name:"Yeni düşünce oluştur",dur:120,hint:"Daha gerçekçi, şefkatli ve destekleyici bir düşünce seç.",voice:"Şimdi kendine daha gerçekçi ve şefkatli bir düşünce seç. Küçük bir adım da yeterlidir."},
+{name:"Şükür ve niyet",dur:120,hint:"Minnettar olduğun üç şeyi hatırla ve günün için bir niyet belirle.",voice:"Son aşama. Minnettar olduğun üç şeyi hatırla. Bugün için küçük ve anlamlı bir niyet belirle."}
+];
+const prompts=["Benim değerim başarılarıma veya başkalarının onayına bağlı değil.","Kendi ihtiyaçlarıma da başkalarının ihtiyaçları kadar saygı gösterebilirim.","Geçmişimden öğrenebilir, bugün için yeni seçimler yapabilirim.","Her şeyi kontrol etmek zorunda değilim; kontrol edebildiğim adımlara odaklanabilirim.","Kendime şefkat gösterirken gelişmeye de devam edebilirim."];
+let idx=0,remaining=phases[0].dur,running=false,timer=null,deadline=0,ctx=null,master=null,ambientNodes=[],noiseSource=null;
+const $=id=>document.getElementById(id);
+function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function total(){return phases.reduce((a,p)=>a+p.dur,0)}
+function elapsed(){return phases.slice(0,idx).reduce((a,p)=>a+p.dur,0)+phases[idx].dur-remaining}
+function render(){
+ let p=phases[idx],e=elapsed();$("clock").textContent=fmt(remaining);$("phase").textContent=p.name;$("hint").textContent=p.hint;
+ $("stepLabel").textContent=`Aşama ${idx+1} / ${phases.length}`;$("percent").textContent=Math.floor(e/total()*100)+"%";$("bar").style.width=e/total()*100+"%";
+ $("stages").innerHTML=phases.map((x,i)=>`<div class="stage ${i===idx?'active':i<idx?'done':''}"><b>${i+1}. ${x.name}</b><span>${x.dur/60} dk</span></div>`).join("");
+ $("dailyPrompt").textContent=prompts[(new Date().getDate()-1)%prompts.length];
+}
+function audio(){
+ if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.22;master.connect(ctx.destination)}
+ if(ctx.state==="suspended")ctx.resume();
+}
+function stopSound(){ambientNodes.forEach(n=>{try{n.stop()}catch(e){}});ambientNodes=[];if(noiseSource){try{noiseSource.stop()}catch(e){}noiseSource=null}}
+function tone(freq,type="sine",gain=.04,detune=0){
+ let o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=freq;o.detune.value=detune;g.gain.value=gain;o.connect(g);g.connect(master);o.start();ambientNodes.push(o);return o
+}
+function noise(kind){
+ let len=ctx.sampleRate*3,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+ let src=ctx.createBufferSource();src.buffer=buf;src.loop=true;
+ let filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=kind==="ocean"?450:kind==="rain"?1800:1100;
+ let gain=ctx.createGain();gain.gain.value=kind==="ocean"?.12:.055;src.connect(filter);filter.connect(gain);gain.connect(master);src.start();noiseSource=src;ambientNodes.push(src);
+ if(kind==="ocean"){let lfo=ctx.createOscillator(),lg=ctx.createGain();lfo.frequency.value=.09;lg.gain.value=.045;lfo.connect(lg);lg.connect(gain.gain);lfo.start();ambientNodes.push(lfo)}
+ if(kind==="forest"){tone(880,"sine",.006);tone(1174,"sine",.004)}
+}
+function startSound(){
+ stopSound();if(!$("soundOn").checked)return;let kind=$("soundType").value;if(kind==="off")return;audio();
+ const mood=$("mood").value,base={calm:174,focus:196,gratitude:220,ground:130,sleep:164}[mood]||174;
+ if(kind==="rain"||kind==="ocean"||kind==="forest")noise(kind);
+ if(kind==="music"||kind==="mix"){tone(base,"sine",.035);tone(base*1.5,"sine",.012);tone(base*2,"sine",.008)}
+ if(kind==="mix")noise("rain");
+ if(kind==="hz"){let beat={calm:6,focus:10,gratitude:8,ground:4,sleep:5}[mood]||6;tone(base,"sine",.035);tone(base+beat,"sine",.03)}
+}
+function gong(){
+ if(!$("gongOn").checked)return;audio();let now=ctx.currentTime,vol=Number($("gongVol").value)/10*.13;
+ [220,329.63,440,659.25].forEach((f,i)=>{let o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(vol/(i+1),now+.04);g.gain.exponentialRampToValueAtTime(.0001,now+3.4);o.connect(g);g.connect(master);o.start(now);o.stop(now+3.5)});
+}
+function speak(text){if(!$("voiceOn").checked||!window.speechSynthesis)return;window.speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang="tr-TR";u.rate=.88;u.pitch=.92;u.volume=.85;window.speechSynthesis.speak(u)}
+function announce(){if(idx>0)gong();speak(phases[idx].voice)}
+function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2600)}
+function start(){if(running)return;audio();startSound();running=true;$("start").disabled=true;$("pause").disabled=false;deadline=Date.now()+remaining*1000;timer=setInterval(tick,250)}
+function tick(){if(!running)return;let left=Math.max(0,Math.ceil((deadline-Date.now())/1000));if(left!==remaining){remaining=left;render()}if(left<=0){if(idx<phases.length-1){idx++;remaining=phases[idx].dur;deadline=Date.now()+remaining*1000;render();announce()}else{finish()}}}
+function pause(){if(!running)return;remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));running=false;clearInterval(timer);$("start").disabled=false;$("pause").disabled=true;if(ctx&&ctx.state==="running")ctx.suspend();render()}
+function reset(){running=false;clearInterval(timer);if(window.speechSynthesis)window.speechSynthesis.cancel();stopSound();idx=0;remaining=phases[0].dur;$("start").disabled=false;$("pause").disabled=true;$("start").textContent="Başlat";render()}
+function finish(){running=false;clearInterval(timer);gong();stopSound();$("start").disabled=false;$("pause").disabled=true;$("start").textContent="Yeniden başlat";$("phase").textContent="Bugünkü yolculuğun tamamlandı";$("hint").textContent="Kendine ayırdığın zaman için kendini takdir et. ❤️";$("clock").textContent="00:00";$("bar").style.width="100%";$("percent").textContent="100%";toast("Bugünkü meditasyonun tamamlandı. ❤️")}
+$("start").onclick=()=>{if(idx===phases.length-1&&remaining===0)reset();start()};
+$("pause").onclick=pause;$("reset").onclick=reset;
+$("soundType").onchange=()=>{if(running)startSound()};$("soundOn").onchange=()=>{if(running)startSound()};
+$("mood").onchange=()=>{if(running)startSound()};
+document.addEventListener("visibilitychange",()=>{if(running&&!document.hidden){tick();if(ctx&&ctx.state==="suspended")ctx.resume()}});
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+render();
+</script></body></html>
